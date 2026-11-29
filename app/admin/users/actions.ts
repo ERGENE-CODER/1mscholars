@@ -46,7 +46,6 @@ export async function updateUser(formData: FormData) {
       career_interest: String(formData.get("career_interest") ?? "").trim() || null,
       interests,
       role,
-      onboarding_completed: formData.get("onboarding_completed") === "on",
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

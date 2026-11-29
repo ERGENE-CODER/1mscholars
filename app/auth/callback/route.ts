@@ -1,12 +1,14 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { OPPORTUNITIES_PATH } from "@/lib/routes";
+import { NEXT_COOKIE, safeNext } from "@/lib/safe-next";
 
 /**
  * Where the confirmation email link lands.
  *
- * - Success: session is created, send them to onboarding (or straight in if
- *   they already finished it).
+ * - Success: session is created, send them where they were heading before they signed up
+ *   (e.g. the application form), or to the opportunities page.
  * - Password-reset link (?next=/reset-password): signs the person in with a
  *   short recovery session and sends them to the "new password" page.
  * - Expired / already-used link: Supabase appends ?error=...&error_code=...
@@ -49,13 +51,10 @@ export async function GET(request: Request) {
     return NextResponse.redirect(`${origin}${RESET_PATH}`);
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("onboarding_completed")
-    .eq("id", data.user.id)
-    .maybeSingle();
+  // Where were they heading? (remembered in a short-lived cookie when they signed up)
+  const store = await cookies();
+  const next = safeNext(store.get(NEXT_COOKIE)?.value);
+  store.delete(NEXT_COOKIE);
 
-  return NextResponse.redirect(
-    `${origin}${profile?.onboarding_completed ? OPPORTUNITIES_PATH : "/getstarted"}`
-  );
+  return NextResponse.redirect(`${origin}${next ?? OPPORTUNITIES_PATH}`);
 }

@@ -1,11 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteUrl } from "@/lib/site-url";
 import { OPPORTUNITIES_PATH } from "@/lib/routes";
+import { NEXT_COOKIE, safeNext } from "@/lib/safe-next";
 import {
   validateConfirmPassword,
   validateEmail,
@@ -67,6 +68,7 @@ export async function signUp(
   const password = (formData.get("password") as string) || "";
   const confirmPassword = (formData.get("confirmPassword") as string) || "";
   const values = { fullName, email };
+  const next = safeNext(formData.get("next")); // where to send them afterwards (e.g. the application form)
 
   const errors: SignUpState["errors"] = {};
 
@@ -145,7 +147,7 @@ export async function signUp(
 
   // Email confirmation is switched off in Supabase: the user is already signed in.
   if (data.session) {
-    redirect("/getstarted");
+    redirect(next ?? OPPORTUNITIES_PATH);
   }
 
   // With confirmation on, Supabase answers "success" for an email that is
@@ -153,6 +155,17 @@ export async function signUp(
   // check the person waits for an email that will never come.
   if (data.user && data.user.identities?.length === 0) {
     return { errors: { email: ALREADY_EXISTS }, values };
+  }
+
+  // The confirmation link opens a brand-new request, so remember where they were heading.
+  if (next) {
+    (await cookies()).set(NEXT_COOKIE, next, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24,
+    });
   }
 
   return {
@@ -169,6 +182,7 @@ export async function signIn(
   const email = ((formData.get("email") as string) || "").trim();
   const password = (formData.get("password") as string) || "";
   const values = { email };
+  const next = safeNext(formData.get("next"));
 
   const errors: SignInState["errors"] = {};
 
@@ -185,7 +199,7 @@ export async function signIn(
 
   const supabase = await createClient();
 
-  const { data, error } = await supabase.auth.signInWithPassword({
+  const { error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
@@ -224,13 +238,7 @@ export async function signIn(
     return { message: "We couldn't sign you in. Please try again.", values };
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("onboarding_completed")
-    .eq("id", data.user.id)
-    .maybeSingle();
-
-  redirect(profile?.onboarding_completed ? OPPORTUNITIES_PATH : "/getstarted");
+  redirect(next ?? OPPORTUNITIES_PATH);
 }
 
 export async function resendConfirmation(

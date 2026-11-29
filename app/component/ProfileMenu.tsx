@@ -70,12 +70,12 @@ export default function ProfileMenu({
 
                     <div className="pt-3">
                         <Link
-                            href="/my-applications"
+                            href={isAdmin ? "/admin/applications" : "/my-applications"}
                             onClick={() => setOpen(false)}
                             className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[14px] font-semibold text-[#102F59] transition hover:bg-gray-50 hover:text-[#2166E8]"
                         >
                             <ClipboardList size={17} />
-                            My Applications
+                            {isAdmin ? "Submitted Applications" : "My Applications"}
                         </Link>
                     </div>
 

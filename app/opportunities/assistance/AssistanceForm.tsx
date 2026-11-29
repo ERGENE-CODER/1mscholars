@@ -7,8 +7,8 @@ import { EmptyState, ErrorState, PageSkeleton } from "../../component/StateViews
 import {
   fetchApplicationForm,
   isEmptyAnswer,
-  isSignedIn,
   submitApplication,
+  NotSignedInError,
   type AnswerValue,
   type ApplicationField,
 } from "@/lib/applications";
@@ -18,12 +18,9 @@ import { useAsync } from "@/lib/useAsync";
 const inputClass = "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none transition focus:border-[#2166E8] focus:ring-2 focus:ring-[#2166E8]/10";
 const textareaClass = "w-full rounded-xl border border-slate-200 p-3 text-sm outline-none focus:border-[#2166E8] focus:ring-2 focus:ring-[#2166E8]/10";
 
-const DECLARATIONS = [
-  "I confirm that the information I have provided is accurate and complete.",
-  "I understand that application assistance does not guarantee selection, admission, placement or employment.",
-  "I agree to the 1M Scholars terms of service.",
-  "I agree that 1M Scholars may contact me regarding this application.",
-];
+// One tick covers everything the four separate declarations used to say.
+const DECLARATION =
+  "I confirm that the information I have provided is accurate and complete. I understand that application assistance does not guarantee selection, admission, placement or employment. I agree to the 1M Scholars terms of service and to being contacted about this application.";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return <main className="min-h-screen bg-[#F8FAFD] px-5 py-16 text-[#102F59]"><div className="mx-auto max-w-xl">{children}</div></main>;
@@ -48,7 +45,7 @@ export default function AssistanceForm() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [applicationId, setApplicationId] = useState<number | null>(null);
-  const [trackable, setTrackable] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   if (opportunityId === null) {
     return <Shell><EmptyState><h1 className="text-xl font-bold text-[#102F59]">Choose an opportunity first</h1><p className="mt-2 text-sm">Open an opportunity and select &ldquo;Ask for Assistance&rdquo; to start an application.</p><Link href="/opportunities" className="mt-6 inline-flex h-11 items-center rounded-xl bg-[#2166E8] px-5 text-sm font-bold text-white">Browse Opportunities</Link></EmptyState></Shell>;
@@ -67,7 +64,7 @@ export default function AssistanceForm() {
   const { opportunity, form } = data;
 
   if (applicationId !== null) {
-    return <main className="min-h-screen bg-[#F8FAFD] px-5 py-16"><div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E9F8EF] text-2xl text-emerald-600">✓</div><h1 className="mt-5 text-2xl font-bold text-[#102F59]">Application Received</h1><p className="mt-3 text-sm leading-6 text-slate-500">We have received your request for application assistance. Our team can review the information and contact you regarding the next steps.</p><p className="mt-3 text-xs font-semibold text-slate-400">Reference: #{applicationId}</p>{trackable ? null : <p className="mt-4 text-xs leading-5 text-slate-500">Sign in next time you apply to track your applications from your profile menu.</p>}<div className="mt-6 flex flex-wrap items-center justify-center gap-3">{trackable && <Link href="/my-applications" className="inline-flex h-11 items-center rounded-xl bg-[#2166E8] px-5 text-sm font-bold text-white">Track my application</Link>}<Link href="/opportunities" className={trackable ? "inline-flex h-11 items-center rounded-xl border border-slate-200 px-5 text-sm font-bold text-[#102F59]" : "inline-flex h-11 items-center rounded-xl bg-[#2166E8] px-5 text-sm font-bold text-white"}>Back to Opportunities</Link></div></div></main>;
+    return <main className="min-h-screen bg-[#F8FAFD] px-5 py-16"><div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm"><div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E9F8EF] text-2xl text-emerald-600">✓</div><h1 className="mt-5 text-2xl font-bold text-[#102F59]">Application Received</h1><p className="mt-3 text-sm leading-6 text-slate-500">We have received your request for application assistance. Our team can review the information and contact you regarding the next steps.</p><p className="mt-3 text-xs font-semibold text-slate-400">Reference: #{applicationId}</p><div className="mt-6 flex flex-wrap items-center justify-center gap-3"><Link href="/my-applications" className="inline-flex h-11 items-center rounded-xl bg-[#2166E8] px-5 text-sm font-bold text-white">Track my application</Link><Link href="/opportunities" className="inline-flex h-11 items-center rounded-xl border border-slate-200 px-5 text-sm font-bold text-[#102F59]">Back to Opportunities</Link></div></div></main>;
   }
 
   const fields = form?.fields ?? [];
@@ -97,12 +94,13 @@ export default function AssistanceForm() {
 
     setSubmitting(true);
     setSubmitError(null);
+    setSessionExpired(false);
     try {
       const id = await submitApplication({ opportunityId: opportunity.id, form, values });
-      setTrackable(await isSignedIn().catch(() => false));
       setApplicationId(id);
       window.scrollTo({ top: 0 });
     } catch (err) {
+      if (err instanceof NotSignedInError) setSessionExpired(true);
       setSubmitError(err instanceof Error ? err.message : "Something went wrong while submitting your application.");
     } finally {
       setSubmitting(false);
@@ -133,9 +131,9 @@ export default function AssistanceForm() {
               </section>
 
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-                <h2 className="text-lg font-bold">Declarations</h2>
-                <div className="mt-5 space-y-3">{DECLARATIONS.map((text, i) => <label key={text} className="flex gap-3 text-sm leading-6 text-slate-600"><input required type="checkbox" className="mt-1 h-4 w-4 accent-[#2166E8]" /> <span>{text}{i < 2 && <span className="ml-1 text-red-500">*</span>}</span></label>)}</div>
-                {submitError && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700"><strong>We couldn&apos;t submit your application.</strong> {submitError}</div>}
+                <h2 className="text-lg font-bold">Declaration</h2>
+                <label className="mt-5 flex gap-3 text-sm leading-6 text-slate-600"><input required type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-[#2166E8]" /> <span>{DECLARATION}<span className="ml-1 text-red-500">*</span></span></label>
+                {submitError && <div role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700"><strong>We couldn&apos;t submit your application.</strong> {submitError}{sessionExpired && <> <Link href={`/login?mode=login&next=${encodeURIComponent(`/opportunities/assistance?opportunity=${opportunity.id}`)}`} className="font-bold underline">Sign in again</Link></>}</div>}
                 <button type="submit" disabled={submitting} className="mt-7 flex h-12 w-full items-center justify-center rounded-xl bg-[#2166E8] text-sm font-bold text-white shadow-sm transition hover:bg-[#1554C7] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "Submitting…" : <>Submit Application <span className="ml-2">→</span></>}</button>
               </section>
             </>

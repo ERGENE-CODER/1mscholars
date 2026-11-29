@@ -59,11 +59,5 @@ export async function updatePassword(
   // Sign out every other device that was using the old password (best effort).
   await supabase.auth.signOut({ scope: "others" });
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("onboarding_completed")
-    .eq("id", auth.claims.sub)
-    .maybeSingle();
-
-  redirect(profile?.onboarding_completed ? OPPORTUNITIES_PATH : "/getstarted");
+  redirect(OPPORTUNITIES_PATH);
 }

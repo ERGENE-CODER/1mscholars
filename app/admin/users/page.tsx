@@ -15,7 +15,6 @@ type Profile = {
   phone_number: string | null;
   education_level: string | null;
   role: string;
-  onboarding_completed: boolean;
   created_at: string;
 };
 
@@ -34,7 +33,7 @@ export default async function AdminUsersPage({
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, phone_number, education_level, role, onboarding_completed, created_at")
+    .select("id, full_name, email, phone_number, education_level, role, created_at")
     .order("created_at", { ascending: false })
     .limit(LIMIT);
 
@@ -109,7 +108,7 @@ export default async function AdminUsersPage({
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-xs font-semibold text-slate-500">
                   <th className="px-5 py-3">Name</th><th className="px-3 py-3">Phone</th><th className="px-3 py-3">Education</th>
-                  <th className="px-3 py-3">Role</th><th className="px-3 py-3">Profile</th><th className="px-3 py-3">Joined</th><th className="px-5 py-3" />
+                  <th className="px-3 py-3">Role</th><th className="px-3 py-3">Joined</th><th className="px-5 py-3" />
                 </tr>
               </thead>
               <tbody>
@@ -122,7 +121,6 @@ export default async function AdminUsersPage({
                     <td className="px-3 py-3 text-xs text-slate-600">{p.phone_number || "—"}</td>
                     <td className="px-3 py-3 text-xs text-slate-600">{p.education_level || "—"}</td>
                     <td className="px-3 py-3"><Badge value={p.role} label={p.role === "admin" ? "Full admin" : p.role === "sub_admin" ? "Limited admin" : "Student"} /></td>
-                    <td className="px-3 py-3 text-xs text-slate-600">{p.onboarding_completed ? "Complete" : "Not finished"}</td>
                     <td className="px-3 py-3 text-xs text-slate-600">{formatDate(p.created_at)}</td>
                     <td className="px-5 py-3 text-right"><Link href={`/admin/users/${p.id}`} className="text-xs font-semibold text-blue-600">Manage →</Link></td>
                   </tr>

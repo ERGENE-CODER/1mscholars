@@ -152,6 +152,14 @@ async function buildAnswer(
   return { ...base, answer_text: String(value).trim(), answer_json: null };
 }
 
+/** Thrown when someone tries to submit without being signed in (e.g. their session expired). */
+export class NotSignedInError extends Error {
+  constructor() {
+    super("Your session has expired. Please sign in again to submit your application.");
+    this.name = "NotSignedInError";
+  }
+}
+
 /**
  * Inserts a row into `applications` (status "submitted") and one row per answered field into
  * `application_answers`. Returns the new application id.
@@ -163,9 +171,10 @@ export async function submitApplication(params: {
 }): Promise<number> {
   const supabase = getSupabase();
 
-  // Attach the signed-in user if there is one; otherwise applicant_id stays null.
+  // Applications are only accepted from signed-in users (the database enforces it too).
   const { data: sessionData } = await supabase.auth.getSession();
-  const applicantId = sessionData.session?.user.id ?? null;
+  const applicantId = sessionData.session?.user.id;
+  if (!applicantId) throw new NotSignedInError();
 
   const { data: application, error: appError } = await supabase
     .from("applications")

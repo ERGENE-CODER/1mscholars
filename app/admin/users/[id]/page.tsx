@@ -14,7 +14,7 @@ export const metadata = { title: "User | Admin" };
 type Profile = {
   id: string; full_name: string | null; email: string | null; phone_number: string | null;
   education_level: string | null; career_interest: string | null; interests: string[] | null;
-  role: string; onboarding_completed: boolean; created_at: string;
+  role: string; created_at: string;
 };
 
 export default async function AdminUserPage({
@@ -31,7 +31,7 @@ export default async function AdminUserPage({
   const { supabase, userId, isFull } = await requireAdmin();
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, full_name, email, phone_number, education_level, career_interest, interests, role, onboarding_completed, created_at")
+    .select("id, full_name, email, phone_number, education_level, career_interest, interests, role, created_at")
     .eq("id", id)
     .maybeSingle();
   if (error) return <div className="mx-auto max-w-3xl"><ErrorBox title="Couldn't load this user." message={error.message} /></div>;
@@ -94,10 +94,7 @@ export default async function AdminUserPage({
             </select>
             {(isSelf || !isFull) && <input type="hidden" name="role" value={p.role} />}
           </Field>
-          <label className="flex items-center gap-3 self-center text-sm font-medium text-slate-700">
-            <input type="checkbox" name="onboarding_completed" defaultChecked={p.onboarding_completed} className="h-4 w-4 accent-blue-600" /> Finished the get-started questions
-          </label>
-          <div className="sm:col-span-2"><SubmitButton pendingLabel="Saving…">Save user</SubmitButton></div>
+                    <div className="sm:col-span-2"><SubmitButton pendingLabel="Saving…">Save user</SubmitButton></div>
         </form>
       </Card>
 

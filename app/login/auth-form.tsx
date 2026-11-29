@@ -213,6 +213,7 @@ function SignUpForm({ onSwitchToLogin }: { onSwitchToLogin: () => void }) {
 
   return (
     <form action={formAction} className="space-y-5" noValidate>
+      <NextField />
       <div>
         <label htmlFor="fullName" className={labelClass}>
           Full Name
@@ -328,6 +329,7 @@ function SignInForm({
   return (
     <div>
       <form action={formAction} className="space-y-5" noValidate>
+        <NextField />
         <div>
           <label htmlFor="login-email" className={labelClass}>
             Email Address
@@ -495,6 +497,12 @@ function ForgotPasswordForm({
   );
 }
 
+/** Carries ?next=… (where to go after signing in) along with the sign-in / sign-up submit. The server re-checks it. */
+function NextField() {
+  const next = useSearchParams().get("next");
+  return next ? <input type="hidden" name="next" value={next} /> : null;
+}
+
 export default function AuthForm() {
   // The URL is the single source of truth for which view is showing
   // (?mode=signup | login | forgot), so refresh, back and shared links work.
@@ -512,7 +520,13 @@ export default function AuthForm() {
   function setMode(next: Mode) {
     if (next === mode) return;
     // Integrates with Next's router, so useSearchParams updates instantly.
-    window.history.replaceState(null, "", `${pathname}?mode=${next}`);
+    // "next" (where to go after signing in) is kept when switching tabs.
+    const after = searchParams.get("next");
+    window.history.replaceState(
+      null,
+      "",
+      `${pathname}?mode=${next}${after ? `&next=${encodeURIComponent(after)}` : ""}`
+    );
   }
 
   const heading = isForgot
