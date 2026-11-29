@@ -20,7 +20,7 @@ export default function LatestOpportunities() {
           <div>
             <h2 className="relative text-[22px] font-bold uppercase tracking-wide text-[#12396B] sm:text-[24px]">
               Latest Opportunities
-              <span className="absolute -bottom-[13px] left-0 h-[3px] w-20 bg-[#F5B335]" aria-hidden="true" />
+              <span className="absolute -bottom-[5px] left-0 h-[3px] w-20 bg-[#F5B335]" aria-hidden="true" />
             </h2>
             <p className="mt-2 text-[14px] text-slate-500">Freshly published scholarships, jobs, internships, fellowships and training.</p>
           </div>

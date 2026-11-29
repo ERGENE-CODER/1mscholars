@@ -26,7 +26,7 @@ export default function Home() {
 
       {/* =====================================================
           MOBILE NAVIGATION
-      ===================================================== */}
+      ===================================================== 
       <div className="border-t border-gray-100 bg-white lg:hidden">
         <nav className="flex w-full items-center justify-center gap-6 overflow-x-auto px-5 py-4">
           <Link href="/" className="whitespace-nowrap text-sm font-semibold text-[#2166E8]">
@@ -45,7 +45,7 @@ export default function Home() {
             Contact
           </Link>
         </nav>
-      </div>
+      </div>*/}
 
       {/* LATEST OPPORTUNITIES (6 newest published) */}
       <LatestOpportunities />
